@@ -3,13 +3,12 @@ import { useState, useEffect } from 'react'
 import api from '../services/api'
 import './RecentTickets.css'
 
-function RecentTickets() {
+function RecentTickets({ user }) {
 
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Fetch tickets from FastAPI
   useEffect(() => {
 
     const fetchRecentTickets = async () => {
@@ -17,13 +16,16 @@ function RecentTickets() {
       try {
         const token = localStorage.getItem('access_token')
 
-        const response = await api.get('/tickets/', {
+        const endpoint = user?.role === 'employee'
+          ? '/tickets/my-tickets'
+          : '/tickets/'
+
+        const response = await api.get(endpoint, {
           headers: {
             Authorization: `Bearer ${token}`
           }
         })
 
-        // Display the five latest tickets
         setTickets(response.data.slice(0, 5))
 
       } catch (error) {
@@ -37,19 +39,16 @@ function RecentTickets() {
 
     fetchRecentTickets()
 
-  }, [])
+  }, [user])
 
-  // Convert status into readable format
   const formatStatus = (status) => {
     return status
       .replace('_', ' ')
       .replace(/\b\w/g, char => char.toUpperCase())
   }
 
-  // Convert priority into readable format
   const formatPriority = (priority) => {
-    return priority.charAt(0).toUpperCase() +
-      priority.slice(1)
+    return priority.charAt(0).toUpperCase() + priority.slice(1)
   }
 
   return (
@@ -59,7 +58,13 @@ function RecentTickets() {
 
         <div>
           <h2>Recent Tickets</h2>
-          <p>Latest support requests in your organization.</p>
+          <p>
+            {user?.role === 'employee'
+              ? 'Your latest support requests.'
+              : user?.role === 'support_engineer'
+                ? 'Your assigned support requests.'
+                : 'Latest support requests in your organization.'}
+          </p>
         </div>
 
         <button className="view-all-button">

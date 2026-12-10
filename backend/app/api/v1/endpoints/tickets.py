@@ -25,6 +25,52 @@ from app.api.deps import get_current_user, require_roles
 router = APIRouter()
 
 
+def get_accessible_ticket(ticket_id, db, current_user):
+    # Validate ticket ID
+    try:
+        ticket_uuid = uuid.UUID(str(ticket_id))
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid ticket ID"
+        )
+
+    query = db.query(Ticket).filter(
+        Ticket.id == ticket_uuid,
+        Ticket.organization_id == current_user.organization_id
+    )
+
+    if current_user.role == "admin":
+        pass
+
+    elif current_user.role == "support_engineer":
+        query = query.filter(
+            Ticket.assigned_to == current_user.id
+        )
+
+    elif current_user.role == "employee":
+        query = query.filter(
+            Ticket.created_by == current_user.id
+        )
+
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this ticket"
+        )
+
+    ticket = query.first()
+
+    if not ticket:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found"
+        )
+
+    return ticket
+
+
+
 # =====================================
 # CREATE TICKET API
 # =====================================
@@ -170,11 +216,25 @@ def get_all_tickets(
         require_roles("admin", "support_engineer")
     )
 ):
-    tickets = db.query(Ticket).filter(
+   
+    ticket_query = db.query(Ticket).filter(
         Ticket.organization_id == current_user.organization_id
-    ).order_by(
+    )
+
+    # Admin can view every ticket in the organization.
+    if current_user.role == "admin":
+        pass
+
+    # Support engineers can view only their assigned tickets.
+    elif current_user.role == "support_engineer":
+        ticket_query = ticket_query.filter(
+            Ticket.assigned_to == current_user.id
+        )
+
+    tickets = ticket_query.order_by(
         Ticket.created_at.desc()
     ).all()
+
 
     return [
         TicketResponse(
@@ -509,10 +569,11 @@ def add_ticket_comment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    ticket = db.query(Ticket).filter(
-        Ticket.id == ticket_id,
-        Ticket.organization_id == current_user.organization_id
-    ).first()
+    ticket = get_accessible_ticket(
+    ticket_id=ticket_id,
+    db=db,
+    current_user=current_user
+)
 
     if not ticket:
         raise HTTPException(
@@ -593,10 +654,11 @@ def get_ticket_comments(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    ticket = db.query(Ticket).filter(
-        Ticket.id == ticket_id,
-        Ticket.organization_id == current_user.organization_id
-    ).first()
+    ticket = get_accessible_ticket(
+    ticket_id=ticket_id,
+    db=db,
+    current_user=current_user
+)
 
     if not ticket:
         raise HTTPException(
@@ -760,19 +822,11 @@ def get_ticket_events(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Find ticket within the user's organization
-    try:
-        ticket_uuid = uuid.UUID(ticket_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid ticket ID"
-        )
-
-    ticket = db.query(Ticket).filter(
-        Ticket.id == ticket_uuid,
-        Ticket.organization_id == current_user.organization_id
-    ).first()
+    ticket = get_accessible_ticket(
+    ticket_id=ticket_id,
+    db=db,
+    current_user=current_user
+)
 
     if not ticket:
         raise HTTPException(
@@ -821,26 +875,11 @@ def get_ticket_by_id(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Validate ticket UUID
-    try:
-        ticket_uuid = uuid.UUID(ticket_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid ticket ID"
-        )
-
-    # Retrieve ticket within the user's organization
-    ticket = db.query(Ticket).filter(
-        Ticket.id == ticket_uuid,
-        Ticket.organization_id == current_user.organization_id
-    ).first()
-
-    if not ticket:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Ticket not found"
-        )
+    ticket = get_accessible_ticket(
+        ticket_id=ticket_id,
+        db=db,
+        current_user=current_user
+    )
 
     return TicketResponse(
         id=str(ticket.id),

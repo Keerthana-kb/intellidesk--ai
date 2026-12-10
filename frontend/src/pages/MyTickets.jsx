@@ -3,11 +3,13 @@ import { useState, useEffect } from 'react'
 import api from '../services/api'
 import './MyTickets.css'
 
-function MyTickets({ onTicketSelect }) {
+function MyTickets({ onTicketSelect, mode = 'mine' }) {
 
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  const isAssignedMode = mode === 'assigned'
 
   useEffect(() => {
 
@@ -16,7 +18,11 @@ function MyTickets({ onTicketSelect }) {
       try {
         const token = localStorage.getItem('access_token')
 
-        const response = await api.get('/tickets/my-tickets', {
+        const endpoint = isAssignedMode
+          ? '/tickets/assigned-to-me'
+          : '/tickets/my-tickets'
+
+        const response = await api.get(endpoint, {
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -25,10 +31,10 @@ function MyTickets({ onTicketSelect }) {
         setTickets(response.data)
 
       } catch (error) {
-        console.error('My Tickets API error:', error)
+        console.error('Tickets API error:', error)
         setError(
           error.response?.data?.detail ||
-          'Unable to load your tickets.'
+          'Unable to load tickets.'
         )
 
       } finally {
@@ -38,7 +44,7 @@ function MyTickets({ onTicketSelect }) {
 
     fetchMyTickets()
 
-  }, [])
+  }, [isAssignedMode])
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString()
@@ -49,8 +55,15 @@ function MyTickets({ onTicketSelect }) {
 
       <div className="my-tickets-header">
         <div>
-          <h2>My Tickets</h2>
-          <p>View and track the IT support requests you submitted.</p>
+          <h2>
+            {isAssignedMode ? 'Assigned Tickets' : 'My Tickets'}
+          </h2>
+
+          <p>
+            {isAssignedMode
+              ? 'View and manage support requests assigned to you.'
+              : 'View and track the IT support requests you submitted.'}
+          </p>
         </div>
 
         <div className="ticket-count">
@@ -58,14 +71,18 @@ function MyTickets({ onTicketSelect }) {
         </div>
       </div>
 
-      {loading && <p>Loading your tickets...</p>}
+      {loading && <p>Loading tickets...</p>}
 
       {error && <p className="my-tickets-error">{error}</p>}
 
       {!loading && !error && tickets.length === 0 && (
         <div className="empty-tickets">
           <h3>No tickets found</h3>
-          <p>You haven't submitted any support requests yet.</p>
+          <p>
+            {isAssignedMode
+              ? 'No support requests have been assigned to you yet.'
+              : "You haven't submitted any support requests yet."}
+          </p>
         </div>
       )}
 

@@ -13,3 +13,4 @@ from app.models.ai_prediction import AIPrediction
 from app.models.sla_policy import SLAPolicy
 from app.models.approval import Approval
 from app.models.audit_log import AuditLog
+from app.models.invitation import Invitation

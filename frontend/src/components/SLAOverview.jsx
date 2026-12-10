@@ -3,13 +3,13 @@ import { useState, useEffect } from 'react'
 import api from '../services/api'
 import './SLAOverview.css'
 
-function SLAOverview() {
+function SLAOverview({ user }) {
 
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Fetch actual tickets from backend
+  // Fetch tickets based on logged-in user's role
   useEffect(() => {
 
     const fetchTickets = async () => {
@@ -17,7 +17,11 @@ function SLAOverview() {
       try {
         const token = localStorage.getItem('access_token')
 
-        const response = await api.get('/tickets/', {
+        const endpoint = user?.role === 'employee'
+          ? '/tickets/my-tickets'
+          : '/tickets/'
+
+        const response = await api.get(endpoint, {
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -36,9 +40,9 @@ function SLAOverview() {
 
     fetchTickets()
 
-  }, [])
+  }, [user])
 
-  // Check whether an SLA was completed within its deadline
+  // Check whether SLA was completed within deadline
   const isWithinDeadline = (completedAt, dueAt) => {
 
     if (!completedAt || !dueAt) {

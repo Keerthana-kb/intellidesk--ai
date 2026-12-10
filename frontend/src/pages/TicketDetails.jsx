@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import api from '../services/api'
 import './TicketDetails.css'
 
-function TicketDetails({ ticketId, onBack }) {
+function TicketDetails({ ticketId, onBack, user }) {
 
   const [ticket, setTicket] = useState(null)
   const [comments, setComments] = useState([])
@@ -31,6 +31,12 @@ function TicketDetails({ ticketId, onBack }) {
   const [priorityError, setPriorityError] = useState('')
   const [priorityMessage, setPriorityMessage] = useState('')
 
+  // Role-based back button label
+  const backButtonLabel =
+    user?.role === 'support_engineer'
+      ? 'Back to Assigned Tickets'
+      : 'Back to My Tickets'
+
   // Fetch ticket details, comments and events.
   useEffect(() => {
 
@@ -41,7 +47,6 @@ function TicketDetails({ ticketId, onBack }) {
     }
 
     const fetchTicketDetails = async () => {
-
       try {
         setLoading(true)
         setError('')
@@ -69,7 +74,6 @@ function TicketDetails({ ticketId, onBack }) {
     }
 
     const fetchComments = async () => {
-
       try {
         setCommentsLoading(true)
         setCommentError('')
@@ -91,7 +95,6 @@ function TicketDetails({ ticketId, onBack }) {
     }
 
     const fetchEvents = async () => {
-
       try {
         setEventsLoading(true)
 
@@ -345,7 +348,7 @@ function TicketDetails({ ticketId, onBack }) {
       <div className="ticket-details-page">
 
         <button className="back-button" onClick={onBack}>
-          Back to My Tickets
+          {backButtonLabel}
         </button>
 
         <p className="details-error">{error}</p>
@@ -367,7 +370,7 @@ function TicketDetails({ ticketId, onBack }) {
         </div>
 
         <button className="back-button" onClick={onBack}>
-          Back to My Tickets
+          {backButtonLabel}
         </button>
 
       </div>
@@ -428,103 +431,107 @@ function TicketDetails({ ticketId, onBack }) {
 
       {/* STATUS MANAGEMENT */}
 
-      <div className="ticket-details-card status-management-section">
+      {user?.role !== 'employee' && (
+        <div className="ticket-details-card status-management-section">
 
-        <h3>Manage Ticket Status</h3>
+          <h3>Manage Ticket Status</h3>
 
-        <label htmlFor="ticket-status">
-          Select New Status
-        </label>
+          <label htmlFor="ticket-status">
+            Select New Status
+          </label>
 
-        <div className="status-update-controls">
+          <div className="status-update-controls">
 
-          <select
-            id="ticket-status"
-            value={selectedStatus}
-            onChange={(event) => {
-              setSelectedStatus(event.target.value)
-              setStatusError('')
-              setStatusMessage('')
-            }}
-          >
-            <option value="open">Open</option>
-            <option value="in_progress">In Progress</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-          </select>
+            <select
+              id="ticket-status"
+              value={selectedStatus}
+              onChange={(event) => {
+                setSelectedStatus(event.target.value)
+                setStatusError('')
+                setStatusMessage('')
+              }}
+            >
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
 
-          <button
-            className="update-status-button"
-            onClick={handleStatusUpdate}
-            disabled={
-              statusUpdating ||
-              selectedStatus === ticket.status
-            }
-          >
-            {statusUpdating ? 'Updating...' : 'Update Status'}
-          </button>
+            <button
+              className="update-status-button"
+              onClick={handleStatusUpdate}
+              disabled={
+                statusUpdating ||
+                selectedStatus === ticket.status
+              }
+            >
+              {statusUpdating ? 'Updating...' : 'Update Status'}
+            </button>
+
+          </div>
+
+          {statusError && (
+            <p className="status-error">{statusError}</p>
+          )}
+
+          {statusMessage && (
+            <p className="status-success">{statusMessage}</p>
+          )}
 
         </div>
-
-        {statusError && (
-          <p className="status-error">{statusError}</p>
-        )}
-
-        {statusMessage && (
-          <p className="status-success">{statusMessage}</p>
-        )}
-
-      </div>
+      )}
 
       {/* PRIORITY MANAGEMENT */}
 
-      <div className="ticket-details-card priority-management-section">
+      {user?.role !== 'employee' && (
+        <div className="ticket-details-card priority-management-section">
 
-        <h3>Manage Ticket Priority</h3>
+          <h3>Manage Ticket Priority</h3>
 
-        <label htmlFor="ticket-priority">
-          Select New Priority
-        </label>
+          <label htmlFor="ticket-priority">
+            Select New Priority
+          </label>
 
-        <div className="priority-update-controls">
+          <div className="priority-update-controls">
 
-          <select
-            id="ticket-priority"
-            value={selectedPriority}
-            onChange={(event) => {
-              setSelectedPriority(event.target.value)
-              setPriorityError('')
-              setPriorityMessage('')
-            }}
-          >
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="critical">Critical</option>
-          </select>
+            <select
+              id="ticket-priority"
+              value={selectedPriority}
+              onChange={(event) => {
+                setSelectedPriority(event.target.value)
+                setPriorityError('')
+                setPriorityMessage('')
+              }}
+            >
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
 
-          <button
-            className="update-priority-button"
-            onClick={handlePriorityUpdate}
-            disabled={
-              priorityUpdating ||
-              selectedPriority === ticket.priority
-            }
-          >
-            {priorityUpdating ? 'Updating...' : 'Update Priority'}
-          </button>
+            <button
+              className="update-priority-button"
+              onClick={handlePriorityUpdate}
+              disabled={
+                priorityUpdating ||
+                selectedPriority === ticket.priority
+              }
+            >
+              {priorityUpdating ? 'Updating...' : 'Update Priority'}
+            </button>
+
+          </div>
+
+          {priorityError && (
+            <p className="priority-error">{priorityError}</p>
+          )}
+
+          {priorityMessage && (
+            <p className="priority-success">{priorityMessage}</p>
+          )}
 
         </div>
-
-        {priorityError && (
-          <p className="priority-error">{priorityError}</p>
-        )}
-
-        {priorityMessage && (
-          <p className="priority-success">{priorityMessage}</p>
-        )}
-
-      </div>
+      )}
 
       {/* SLA INFORMATION */}
 

@@ -123,3 +123,20 @@
     width: 190px;
   }
 }
+
+.logout-button {
+  width: calc(100% - 24px);
+  margin: 12px;
+  padding: 12px;
+  background: transparent;
+  color: #f87171;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: #293750;
+}

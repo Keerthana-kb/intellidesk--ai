@@ -34,7 +34,7 @@ function App() {
   const [statsLoading, setStatsLoading] = useState(false)
   const [statsError, setStatsError] = useState('')
 
-  // Verify existing login session.
+  // Verify existing login session
   useEffect(() => {
 
     const verifySession = async () => {
@@ -68,7 +68,7 @@ function App() {
 
   }, [])
 
-  // Fetch dashboard statistics.
+  // Fetch dashboard statistics
   useEffect(() => {
 
     if (!user) return
@@ -105,6 +105,19 @@ function App() {
   // Login handler
   const handleLogin = (userData) => {
     setUser(userData)
+    setActivePage('dashboard')
+  }
+
+  // Logout handler
+  const handleLogout = () => {
+    localStorage.removeItem('access_token')
+
+    setUser(null)
+    setActivePage('dashboard')
+    setSelectedTicketId(null)
+    setDashboardStats(null)
+    setStatsError('')
+    setStatsLoading(false)
   }
 
   // Ticket creation handler
@@ -132,8 +145,10 @@ function App() {
     <div className="app-layout">
 
       <Sidebar
+        user={user}
         activePage={activePage}
         onNavigate={setActivePage}
+        onLogout={handleLogout}
       />
 
       <main className="main-content">
@@ -153,12 +168,14 @@ function App() {
                 </p>
               </div>
 
-              <button
-                className="primary-button"
-                onClick={() => setActivePage('create-ticket')}
-              >
-                + Create Ticket
-              </button>
+          {user.role === 'employee' && (
+            <button
+              className="primary-button"
+              onClick={() => setActivePage('create-ticket')}
+            >
+              + Create Ticket
+            </button>
+          )}
 
             </header>
 
@@ -224,9 +241,9 @@ function App() {
 
               </div>
 
-              <RecentTickets />
+              <RecentTickets user={user} />
 
-              <SLAOverview />
+             <SLAOverview user={user} />
 
             </section>
           </>
@@ -243,6 +260,11 @@ function App() {
           />
 
         )}
+        {/* SLA MONITORING */}
+
+        {activePage === 'sla' && (
+          <SLAOverview user={user} />
+        )}
 
         {/* MY TICKETS */}
 
@@ -253,17 +275,30 @@ function App() {
           />
 
         )}
+        {/* ASSIGNED TICKETS */}
+
+        {activePage === 'assigned-tickets' && (
+          <MyTickets
+            mode="assigned"
+            onTicketSelect={handleTicketSelect}
+          />
+        )}
 
         {/* TICKET DETAILS */}
 
         {activePage === 'ticket-details' && (
-
-          <TicketDetails
-            ticketId={selectedTicketId}
-            onBack={() => setActivePage('my-tickets')}
-          />
-
-        )}
+  <TicketDetails
+    ticketId={selectedTicketId}
+    user={user}
+    onBack={() =>
+      setActivePage(
+        user.role === 'support_engineer'
+          ? 'assigned-tickets'
+          : 'my-tickets'
+      )
+    }
+  />
+)}
 
       </main>
 
